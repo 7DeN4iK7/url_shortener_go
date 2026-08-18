@@ -3,6 +3,7 @@ package url
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 )
 
@@ -23,6 +24,7 @@ func NewService(rep UrlRepository) *Service {
 
 var (
 	ErrInvalidAlias = errors.New("Invalid alias")
+	ErrInvalidUrl   = errors.New("Invalid url")
 )
 
 const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -63,6 +65,16 @@ func decode(short string) (int64, error) {
 	return res, nil
 }
 
+func isValidURL(rawURL string) bool {
+	u, err := url.ParseRequestURI(rawURL)
+	if err != nil {
+		return false
+	}
+
+	return (u.Scheme == "http" || u.Scheme == "https") &&
+		u.Host != ""
+}
+
 func (s *Service) GetFullUrl(ctx context.Context, short string) (string, error) {
 	id, err := decode(short)
 	if err != nil {
@@ -72,6 +84,11 @@ func (s *Service) GetFullUrl(ctx context.Context, short string) (string, error) 
 }
 
 func (s *Service) SaveShorten(ctx context.Context, url string) (string, error) {
+
+	if !isValidURL(url) {
+		return "", ErrInvalidUrl
+	}
+
 	id, err := s.rep.SaveUrl(ctx, url)
 	if err != nil {
 		return "", err

@@ -4,8 +4,6 @@ import (
 	"os"
 	"time"
 
-	"log"
-
 	"github.com/joho/godotenv"
 )
 
@@ -40,19 +38,19 @@ func New() (Config, error) {
 
 	config.ServerCfg.Addr = os.Getenv("SERVER_HOST") + ":" + os.Getenv("SERVER_PORT")
 	if err := timeEnv(&config.ServerCfg.ReadTimeout, "SERVER_READ_TIMEOUT"); err != nil {
-		return config, nil
+		return config, err
 	}
 
 	if err := timeEnv(&config.ServerCfg.ReadHeaderTimeout, "SERVER_READ_HEADER_TIMEOUT"); err != nil {
-		return config, nil
+		return config, err
 	}
 
 	if err := timeEnv(&config.ServerCfg.WriteTimeout, "SERVER_WRITE_TIMEOUT"); err != nil {
-		return config, nil
+		return config, err
 	}
 
 	if err := timeEnv(&config.ServerCfg.IdleTimeout, "SERVER_IDLE_TIMEOUT"); err != nil {
-		return config, nil
+		return config, err
 	}
 
 	config.PostgresCfg.Host = os.Getenv("POSTGRES_HOST")
@@ -61,9 +59,6 @@ func New() (Config, error) {
 	config.PostgresCfg.Password = os.Getenv("POSTGRES_PASSWORD")
 	config.PostgresCfg.Database = os.Getenv("POSTGRES_DB")
 	config.PostgresCfg.SSLMode = os.Getenv("POSTGRES_SSLMODE")
-
-	logger := log.Default()
-	logger.Print(config)
 
 	return config, nil
 }

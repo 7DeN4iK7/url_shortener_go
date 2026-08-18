@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/7DeN4iK7/url_shortener_go/internal/config"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -14,7 +15,8 @@ type PostgresRepository struct {
 }
 
 var (
-	ErrDatabase = errors.New("database error")
+	ErrDatabase    = errors.New("database error")
+	ErrURLNotFound = errors.New("Url not found")
 )
 
 func NewRepository(cfg config.PostgresConfig) (*PostgresRepository, error) {
@@ -40,10 +42,18 @@ func (r *PostgresRepository) GetUrl(ctx context.Context, id int64) (string, erro
 	)
 
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrURLNotFound
+		}
+
 		return "", ErrDatabase
 	}
 
 	return url, nil
+}
+
+func (r *PostgresRepository) Close() {
+	r.pool.Close()
 }
 
 func (r *PostgresRepository) SaveUrl(ctx context.Context, url string) (int64, error) {

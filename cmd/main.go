@@ -19,6 +19,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Error connecting database: ", err)
 	}
+	defer repository.Close()
 
 	service := url.NewService(repository)
 	handler := url.NewHandler(service)
