@@ -1,0 +1,81 @@
+package url
+
+import (
+	"context"
+	"errors"
+	"strings"
+)
+
+type UrlRepository interface {
+	SaveUrl(ctx context.Context, url string) (int64, error)
+	GetUrl(ctx context.Context, id int64) (string, error)
+}
+
+type Service struct {
+	rep UrlRepository
+}
+
+func NewService(rep UrlRepository) *Service {
+	return &Service{
+		rep: rep,
+	}
+}
+
+var (
+	ErrInvalidAlias = errors.New("Invalid alias")
+)
+
+const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+func encode(num int64) string {
+	if num == 0 {
+		return string(alphabet[0])
+	}
+
+	result := make([]byte, 0)
+
+	for num > 0 {
+		remainder := num % 62
+		result = append(result, alphabet[remainder])
+		num /= 62
+	}
+
+	// переворачиваем result
+	for i, j := 0, len(result)-1; i < j; i, j = i+1, j-1 {
+		result[i], result[j] = result[j], result[i]
+	}
+
+	return string(result)
+}
+
+func decode(short string) (int64, error) {
+	var res int64
+
+	for i := range short {
+		index := strings.IndexByte(alphabet, short[i])
+		if index == -1 {
+			return 0, ErrInvalidAlias
+		}
+
+		res = res*62 + int64(index)
+	}
+
+	return res, nil
+}
+
+func (s *Service) GetFullUrl(ctx context.Context, short string) (string, error) {
+	id, err := decode(short)
+	if err != nil {
+		return "", err
+	}
+	return s.rep.GetUrl(ctx, id)
+}
+
+func (s *Service) SaveShorten(ctx context.Context, url string) (string, error) {
+	id, err := s.rep.SaveUrl(ctx, url)
+	if err != nil {
+		return "", err
+	}
+
+	return encode(id), nil
+}

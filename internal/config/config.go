@@ -10,6 +10,20 @@ import (
 )
 
 type Config struct {
+	PostgresCfg PostgresConfig
+	ServerCfg   ServerConfig
+}
+
+type PostgresConfig struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	Database string
+	SSLMode  string
+}
+
+type ServerConfig struct {
 	Addr              string
 	ReadTimeout       time.Duration
 	WriteTimeout      time.Duration
@@ -24,22 +38,29 @@ func New() (Config, error) {
 		return config, err
 	}
 
-	config.Addr = os.Getenv("SERVER_HOST") + ":" + os.Getenv("SERVER_PORT")
-	if err := timeEnv(&config.ReadTimeout, "SERVER_READ_TIMEOUT"); err != nil {
+	config.ServerCfg.Addr = os.Getenv("SERVER_HOST") + ":" + os.Getenv("SERVER_PORT")
+	if err := timeEnv(&config.ServerCfg.ReadTimeout, "SERVER_READ_TIMEOUT"); err != nil {
 		return config, nil
 	}
 
-	if err := timeEnv(&config.ReadHeaderTimeout, "SERVER_READ_HEADER_TIMEOUT"); err != nil {
+	if err := timeEnv(&config.ServerCfg.ReadHeaderTimeout, "SERVER_READ_HEADER_TIMEOUT"); err != nil {
 		return config, nil
 	}
 
-	if err := timeEnv(&config.WriteTimeout, "SERVER_WRITE_TIMEOUT"); err != nil {
+	if err := timeEnv(&config.ServerCfg.WriteTimeout, "SERVER_WRITE_TIMEOUT"); err != nil {
 		return config, nil
 	}
 
-	if err := timeEnv(&config.IdleTimeout, "SERVER_IDLE_TIMEOUT"); err != nil {
+	if err := timeEnv(&config.ServerCfg.IdleTimeout, "SERVER_IDLE_TIMEOUT"); err != nil {
 		return config, nil
 	}
+
+	config.PostgresCfg.Host = os.Getenv("POSTGRES_HOST")
+	config.PostgresCfg.Port = os.Getenv("POSTGRES_PORT")
+	config.PostgresCfg.User = os.Getenv("POSTGRES_USER")
+	config.PostgresCfg.Password = os.Getenv("POSTGRES_PASSWORD")
+	config.PostgresCfg.Database = os.Getenv("POSTGRES_DB")
+	config.PostgresCfg.SSLMode = os.Getenv("POSTGRES_SSLMODE")
 
 	logger := log.Default()
 	logger.Print(config)
