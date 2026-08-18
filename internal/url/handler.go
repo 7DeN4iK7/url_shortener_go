@@ -10,7 +10,7 @@ import (
 
 type UrlService interface {
 	SaveShorten(ctx context.Context, url string) (string, error)
-	GetFullUrl(ctx context.Context, short string) (string, error)
+	GetURLForRedirect(ctx context.Context, short string) (string, error)
 }
 
 type Handler struct {
@@ -27,12 +27,23 @@ func (h *Handler) RedirectByShort() func(w http.ResponseWriter, r *http.Request)
 	return func(w http.ResponseWriter, r *http.Request) {
 		short := r.PathValue("short")
 
-		url, err := h.service.GetFullUrl(r.Context(), short)
+		url, err := h.service.GetURLForRedirect(r.Context(), short)
 		if err != nil {
-			http.Error(w, "No such url", http.StatusNotFound)
+			if errors.Is(err, ErrInvalidAlias) {
+				http.Error(w, "Invalid alias", http.StatusBadRequest)
+				return
+			}
+			if errors.Is(err, ErrURLNotFound) {
+				http.Error(w, "No such url", http.StatusNotFound)
+				return
+			}
+
+			log.Println("Redirect error:", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
 
+		log.Println("Redirect to", url)
 		http.Redirect(w, r, url, http.StatusFound)
 	}
 }
@@ -59,6 +70,7 @@ func (h *Handler) Shorten() func(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		log.Println("Saved url", request.Url, "as", shorten)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{
 			"short_url": shorten,

@@ -23,23 +23,31 @@ func NewRepository(cfg config.PostgresConfig) (*PostgresRepository, error) {
 	connStr := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", cfg.User, cfg.Password, cfg.Host, cfg.Port, cfg.Database, cfg.SSLMode)
 	pool, err := pgxpool.New(context.Background(), connStr)
 	if err != nil {
-		return &PostgresRepository{}, err
+		return nil, err
 	}
+
+	if err := pool.Ping(context.Background()); err != nil {
+		pool.Close()
+		return nil, err
+	}
+
 	return &PostgresRepository{pool: pool}, nil
 }
 
-func (r *PostgresRepository) GetUrl(ctx context.Context, id int64) (string, error) {
+func (r *PostgresRepository) GetURLForRedirect(
+	ctx context.Context,
+	id int64,
+) (string, error) {
 	var url string
 
 	err := r.pool.QueryRow(
 		ctx,
-		`SELECT url
-         FROM urls
-         WHERE id = $1`,
+		`UPDATE urls
+         SET visits = visits + 1
+         WHERE id = $1
+         RETURNING url`,
 		id,
-	).Scan(
-		&url,
-	)
+	).Scan(&url)
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

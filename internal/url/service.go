@@ -9,7 +9,7 @@ import (
 
 type UrlRepository interface {
 	SaveUrl(ctx context.Context, url string) (int64, error)
-	GetUrl(ctx context.Context, id int64) (string, error)
+	GetURLForRedirect(ctx context.Context, id int64) (string, error)
 }
 
 type Service struct {
@@ -51,6 +51,10 @@ func encode(num int64) string {
 }
 
 func decode(short string) (int64, error) {
+	if short == "" || len(short) > 10 {
+		return 0, ErrInvalidAlias
+	}
+
 	var res int64
 
 	for i := range short {
@@ -75,12 +79,16 @@ func isValidURL(rawURL string) bool {
 		u.Host != ""
 }
 
-func (s *Service) GetFullUrl(ctx context.Context, short string) (string, error) {
+func (s *Service) GetURLForRedirect(
+	ctx context.Context,
+	short string,
+) (string, error) {
 	id, err := decode(short)
 	if err != nil {
 		return "", err
 	}
-	return s.rep.GetUrl(ctx, id)
+
+	return s.rep.GetURLForRedirect(ctx, id)
 }
 
 func (s *Service) SaveShorten(ctx context.Context, url string) (string, error) {

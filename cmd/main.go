@@ -37,6 +37,8 @@ func main() {
 		IdleTimeout:       cfg.ServerCfg.IdleTimeout,
 	}
 
+	log.Println("Starting server...")
+
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
